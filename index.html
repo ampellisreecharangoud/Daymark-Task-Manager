@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Daymark is a simple personal task planner that runs in your browser.">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>Daymark | Personal task planner</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 32' fill='none' stroke='%234F46E5' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 22H32M9 27H27M18 2V6M5 7L8 10M31 7L28 10'/%3E%3Cpath d='M10 21a8 8 0 0 1 16 0' fill='%234F46E5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+<!-- Icons: each symbol is drawn once here and reused with <use href="#icon-name"> -->
+<svg class="icon-library" aria-hidden="true">
+  <symbol id="icon-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="icon-calendar" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 3h10v11H3z"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></symbol>
+  <symbol id="icon-delete" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></symbol>
+  <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10Z"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/></symbol>
+</svg>
+
+<a class="skip-link" href="#task-heading">Skip to tasks</a>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <svg viewBox="0 0 36 32" aria-hidden="true"><path d="M4 22H32M9 27H27M18 2V6M5 7L8 10M31 7L28 10M1 16H5M31 16H35"/><path d="M10 21a8 8 0 0 1 16 0" fill="currentColor"/></svg>
+      <span>Daymark</span>
+    </div>
+    <time id="current-date"></time>
+    <button type="button" id="theme-button" class="icon-button">
+      <svg class="icon" aria-hidden="true"><use id="theme-icon" href="#icon-moon"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar on desktop, bottom tab bar on phones and small tablets -->
+  <aside class="sidebar">
+    <nav class="views" aria-label="Task views">
+      <button type="button" data-view="all"><svg class="icon" aria-hidden="true"><use href="#icon-list"/></svg><span>All Tasks</span><span class="count"></span></button>
+      <button type="button" data-view="today"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg><span>Today</span><span class="count"></span></button>
+      <button type="button" data-view="pending"><svg class="icon" aria-hidden="true"><use href="#icon-clock"/></svg><span>Pending</span><span class="count"></span></button>
+      <button type="button" data-view="completed"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg><span>Completed</span><span class="count"></span></button>
+    </nav>
+    <nav class="categories" aria-labelledby="category-heading">
+      <h2 id="category-heading">Categories</h2>
+      <div id="category-list"></div>
+    </nav>
+  </aside>
+
+  <main>
+    <section class="intro">
+      <h1 id="greeting"></h1>
+      <p id="message"></p>
+    </section>
+
+    <section class="dashboard" aria-label="Productivity summary">
+      <div class="stat"><span class="stat-number" id="total-count">0</span><span>Total</span></div>
+      <div class="stat"><span class="stat-number" id="completed-count">0</span><span>Completed</span></div>
+      <div class="stat"><span class="stat-number" id="pending-count">0</span><span>Pending</span></div>
+      <div class="progress" id="progress-card">
+        <div class="progress-text"><span id="progress-label"></span><strong id="progress-percent">0%</strong></div>
+        <!-- The sun travels along the bar and rises as tasks are completed -->
+        <div class="sky" aria-hidden="true">
+          <svg class="sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3"/></svg>
+        </div>
+        <div class="track" id="progress-bar" role="progressbar" aria-label="Tasks completed" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div>
+      </div>
+    </section>
+
+    <form class="composer" id="add-form" novalidate>
+      <div class="field title-field">
+        <label for="new-title">New task</label>
+        <input id="new-title" name="title" type="text" maxlength="180" autocomplete="off" placeholder="What needs to get done?" aria-describedby="new-error">
+        <p class="field-error" id="new-error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="new-priority">Priority</label>
+        <select id="new-priority" name="priority"></select>
+      </div>
+      <div class="field">
+        <label for="new-category">Category</label>
+        <select id="new-category" name="category"></select>
+      </div>
+      <div class="field date-field">
+        <label for="new-date">Due date (optional)</label>
+        <input id="new-date" name="dueDate" type="date" max="9999-12-31" aria-describedby="new-date-error">
+        <p class="field-error" id="new-date-error" role="alert"></p>
+      </div>
+      <button type="submit" class="button primary"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>Add Task</button>
+    </form>
+
+    <section aria-labelledby="task-heading">
+      <div class="list-header">
+        <h2 id="task-heading" tabindex="-1">All tasks</h2>
+        <span id="result-count" role="status"></span>
+        <button type="button" class="button text-danger" id="clear-completed" hidden>Clear completed</button>
+      </div>
+
+      <div class="controls">
+        <div class="search">
+          <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+          <input type="search" id="search" placeholder="Search tasks" aria-label="Search tasks">
+        </div>
+        <select id="category-filter" aria-label="Filter by category"></select>
+        <select id="sort" aria-label="Sort tasks">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="dueDate">Due date</option>
+          <option value="priority">Priority</option>
+        </select>
+      </div>
+
+      <ul id="task-list"></ul>
+
+      <div class="empty" id="empty-state" hidden>
+        <svg class="scene" viewBox="0 0 280 125" aria-hidden="true">
+          <defs>
+            <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V4" stroke="currentColor" opacity=".65"/></pattern>
+            <g id="tree"><path d="M0 0V-24" stroke="currentColor"/><path d="M0-65Q-14-4 0-10Q13-6 0-65" fill="currentColor"/></g>
+          </defs>
+          <circle cx="165" cy="56" r="38" fill="#F59E0B"/>
+          <g fill="none" stroke="currentColor" stroke-linecap="round">
+            <path d="M65 37q6-2 10 3q2-6 10-6M88 21q5-1 8 3q2-4 7-4M219 38h28m-38 5h47"/>
+            <path fill="var(--surface)" d="M12 100Q65 47 109 69T184 78Q227 45 275 89V108H12"/>
+            <path fill="url(#hatch)" d="M14 100Q65 47 109 69T184 78Q227 45 275 89L275 106H14Z" stroke="none"/>
+            <path fill="var(--surface)" d="M3 108Q74 67 147 87T274 96V111H3" stroke="none"/>
+            <path d="M3 108Q74 67 147 87T274 96M33 108q40-22 96-16m-67 16q27-12 50-11m-18 11l15-5"/>
+            <path fill="var(--surface)" d="M127 110Q197 65 275 88V110" stroke="none"/>
+            <path d="M127 110Q197 65 275 88M148 110q52-30 111-20M169 110q44-23 96-15M195 110q26-12 62-10M217 110l30-6M11 111H269"/>
+          </g>
+          <use href="#tree" transform="translate(56 88) scale(.53)"/>
+          <use href="#tree" transform="translate(68 86) scale(.77)"/>
+          <use href="#tree" transform="translate(211 83) scale(.72)"/>
+          <use href="#tree" transform="translate(225 82)"/>
+          <use href="#tree" transform="translate(238 83) scale(.55)"/>
+        </svg>
+        <h3 id="empty-title"></h3>
+        <p id="empty-text"></p>
+      </div>
+    </section>
+
+    <footer>Designed &amp; Developed by Ampelly Sri Charan Goud</footer>
+  </main>
+</div>
+
+<!-- Edit task window -->
+<dialog id="edit-dialog" aria-labelledby="edit-heading">
+  <form id="edit-form" novalidate>
+    <h2 id="edit-heading">Edit task</h2>
+    <div class="field title-field">
+      <label for="edit-title">Task</label>
+      <input id="edit-title" name="title" type="text" maxlength="180" autocomplete="off" aria-describedby="edit-error">
+      <p class="field-error" id="edit-error" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="edit-priority">Priority</label>
+      <select id="edit-priority" name="priority"></select>
+    </div>
+    <div class="field">
+      <label for="edit-category">Category</label>
+      <select id="edit-category" name="category"></select>
+    </div>
+    <div class="field date-field">
+      <label for="edit-date">Due date (optional)</label>
+      <input id="edit-date" name="dueDate" type="date" max="9999-12-31" aria-describedby="edit-date-error">
+      <p class="field-error" id="edit-date-error" role="alert"></p>
+    </div>
+    <div class="dialog-buttons">
+      <button type="button" class="button" id="edit-cancel">Cancel</button>
+      <button type="submit" class="button primary">Save changes</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Clear completed confirmation -->
+<dialog id="clear-dialog" aria-labelledby="clear-heading" aria-describedby="clear-text">
+  <h2 id="clear-heading">Clear completed tasks?</h2>
+  <p id="clear-text"></p>
+  <div class="dialog-buttons">
+    <button type="button" class="button" id="clear-cancel">Keep tasks</button>
+    <button type="button" class="button danger" id="clear-confirm">Clear completed</button>
+  </div>
+</dialog>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>Daymark needs JavaScript to run. Turn it on in your browser settings and reload.</noscript>
+</body>
+</html>
